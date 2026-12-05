@@ -12,7 +12,9 @@ from app.models.user import User
 from app.services.audit_service import log_audit
 from app.services.gemini_client import embed_texts
 
-_HEADING_RE = re.compile(r"^(?:#{1,6}\s+(.+)|(\d+(?:\.\d+)*\.?\s+\S.*))$")
+_HEADING_RE = re.compile(
+    r"^(?:#{1,6}\s+(.+)|(\d+(?:\.\d+)+\.?\s+\S.*|\d+\.\s+\S.*))$"
+)
 
 
 def chunk_policy_text(
