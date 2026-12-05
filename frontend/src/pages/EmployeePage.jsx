@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../api.js";
 
 export default function EmployeePage() {
   const [tab, setTab] = useState("chat");
+  const messagesEndRef = useRef(null);
   const [sessions, setSessions] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -41,6 +42,12 @@ export default function EmployeePage() {
     loadSessions();
     loadLeaveData();
   }, []);
+
+  useEffect(() => {
+    if (tab === "chat") {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, sending, tab]);
 
   async function openSession(sessionId) {
     setError("");
@@ -90,7 +97,10 @@ export default function EmployeePage() {
         }),
       });
       setActiveSessionId(res.session.id);
-      setMessages((prev) => [...prev, res.assistant_message]);
+      setMessages((prev) => [
+        ...prev,
+        { ...res.assistant_message, model_used: res.model_used },
+      ]);
       if (res.leave_draft) {
         setPendingDraft(res.leave_draft);
       }
@@ -198,9 +208,15 @@ export default function EmployeePage() {
                       ))}
                     </div>
                   )}
+                  {m.model_used && (
+                    <div style={{ marginTop: 4 }}>
+                      <span className="pill">Model: {m.model_used}</span>
+                    </div>
+                  )}
                 </div>
               ))}
               {sending && <div className="msg assistant muted">Thinking...</div>}
+              <div ref={messagesEndRef} />
             </div>
 
             {pendingDraft && (
@@ -239,10 +255,17 @@ export default function EmployeePage() {
             )}
 
             <form className="chat-input-bar" onSubmit={handleSend}>
-              <input
+              <textarea
+                rows={2}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask a policy question, check leave balance, or draft leave..."
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend(e);
+                  }
+                }}
+                placeholder="Ask a policy question, check leave balance, or draft leave... (Enter to send, Shift+Enter for new line)"
                 disabled={sending}
               />
               <button type="submit" disabled={sending || !input.trim()}>

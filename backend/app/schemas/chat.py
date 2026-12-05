@@ -46,3 +46,4 @@ class ChatSendResponse(BaseModel):
     session: ChatSessionOut
     assistant_message: ChatMessageOut
     leave_draft: LeaveDraft | None = None
+    model_used: str | None = None

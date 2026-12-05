@@ -334,7 +334,7 @@ async def run_agent_turn(
     employee: User,
     session: ChatSession,
     user_message: str,
-) -> tuple[ChatMessage, LeaveDraft | None, int]:
+) -> tuple[ChatMessage, LeaveDraft | None, int, str | None]:
     history = list(
         db.scalars(
             select(ChatMessage)
@@ -355,6 +355,9 @@ async def run_agent_turn(
         system_instruction=f"{SYSTEM_INSTRUCTION}\nToday's date (UTC) is {today_str}.",
         tools=AGENT_TOOLS,
         temperature=0.2,
+        thinking_config=types.ThinkingConfig(
+            thinking_level=types.ThinkingLevel.LOW
+        ),
     )
 
     cited_sources: list[dict[str, Any]] = []
@@ -362,11 +365,13 @@ async def run_agent_turn(
     leave_draft: LeaveDraft | None = None
     tool_call_count = 0
     reply_text = ""
+    last_model_used: str | None = None
+    active_models = list(settings.GEMINI_CHAT_MODELS)
 
     while True:
         response, model_used, tokens = await generate_with_fallback(
             db,
-            models=settings.GEMINI_CHAT_MODELS,
+            models=active_models,
             contents=contents,
             config=config,
             user_id=employee.id,
@@ -374,6 +379,10 @@ async def run_agent_turn(
             session_id=session.id,
         )
         total_tokens += tokens
+        last_model_used = model_used
+        # Stay on the working model for subsequent tool iterations in this turn
+        if model_used in active_models:
+            active_models = active_models[active_models.index(model_used) :]
 
         fn_calls = list(response.function_calls or [])
         if not fn_calls:
@@ -453,4 +462,4 @@ async def run_agent_turn(
     db.refresh(assistant_msg)
     db.refresh(session)
 
-    return assistant_msg, leave_draft, total_tokens
+    return assistant_msg, leave_draft, total_tokens, last_model_used

@@ -105,7 +105,7 @@ async def send_message(
         db.add(session)
         db.flush()
 
-    assistant_msg, leave_draft, tokens_used = await run_agent_turn(
+    assistant_msg, leave_draft, tokens_used, model_used = await run_agent_turn(
         db=db,
         employee=employee,
         session=session,
@@ -117,4 +117,5 @@ async def send_message(
         session=ChatSessionOut.model_validate(session),
         assistant_message=ChatMessageOut.model_validate(assistant_msg),
         leave_draft=leave_draft,
+        model_used=model_used,
     )

@@ -13,19 +13,19 @@ class Settings(BaseSettings):
     DAILY_TOKEN_BUDGET_PER_USER: int = 50000
 
     GEMINI_CHAT_MODELS: list[str] = [
-        "gemini-4-hydrogen",
-        "gemini-3.8-flash",
         "gemini-3.6-flash",
         "gemini-3.1-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
     ]
     GEMINI_SUMMARY_MODELS: list[str] = [
         "gemini-3.5-flash-lite",
         "gemini-2.5-flash-lite",
     ]
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
-    GEMINI_TIMEOUT_SECONDS: int = 30
+    GEMINI_TIMEOUT_SECONDS: int = 12
 
-    RAG_SIMILARITY_THRESHOLD: float = 0.55
+    RAG_SIMILARITY_THRESHOLD: float = 0.7
     RAG_TOP_K: int = 4
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
