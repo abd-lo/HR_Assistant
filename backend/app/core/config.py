@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     GEMINI_TIMEOUT_SECONDS: int = 12
 
-    RAG_SIMILARITY_THRESHOLD: float = 0.7
+    RAG_SIMILARITY_THRESHOLD: float = 0.63
     RAG_TOP_K: int = 4
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

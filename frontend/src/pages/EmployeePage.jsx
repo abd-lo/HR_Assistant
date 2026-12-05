@@ -102,7 +102,12 @@ export default function EmployeePage() {
         { ...res.assistant_message, model_used: res.model_used },
       ]);
       if (res.leave_draft) {
-        setPendingDraft(res.leave_draft);
+        setPendingDraft({
+          leave_type: res.leave_draft.leave_type,
+          start_date: res.leave_draft.start_date,
+          end_date: res.leave_draft.end_date,
+          reason: res.leave_draft.reason || "",
+        });
       }
       loadSessions();
     } catch (err) {
@@ -113,14 +118,20 @@ export default function EmployeePage() {
     }
   }
 
-  async function handleConfirmDraft() {
+  async function handleConfirmDraft(e) {
+    e.preventDefault();
     if (!pendingDraft) return;
     setConfirming(true);
     setError("");
     try {
       await apiFetch("/leave-requests", {
         method: "POST",
-        body: JSON.stringify(pendingDraft),
+        body: JSON.stringify({
+          leave_type: pendingDraft.leave_type,
+          start_date: pendingDraft.start_date,
+          end_date: pendingDraft.end_date,
+          reason: pendingDraft.reason.trim() || null,
+        }),
       });
       setPendingDraft(null);
       setNotice("Leave request submitted to HR for review!");
@@ -219,41 +230,6 @@ export default function EmployeePage() {
               <div ref={messagesEndRef} />
             </div>
 
-            {pendingDraft && (
-              <div className="draft-card">
-                <strong style={{ display: "block", marginBottom: 6 }}>
-                  Review Leave Request Draft (Not Submitted Yet)
-                </strong>
-                <div style={{ fontSize: 14, marginBottom: 10 }}>
-                  <strong>Type:</strong> {pendingDraft.leave_type} |{" "}
-                  <strong>Dates:</strong> {pendingDraft.start_date} to{" "}
-                  {pendingDraft.end_date}
-                  {pendingDraft.reason && (
-                    <>
-                      {" "}
-                      | <strong>Reason:</strong> {pendingDraft.reason}
-                    </>
-                  )}
-                </div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button
-                    className="success"
-                    disabled={confirming}
-                    onClick={handleConfirmDraft}
-                  >
-                    {confirming ? "Submitting..." : "Confirm & Submit to HR"}
-                  </button>
-                  <button
-                    className="secondary"
-                    disabled={confirming}
-                    onClick={() => setPendingDraft(null)}
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            )}
-
             <form className="chat-input-bar" onSubmit={handleSend}>
               <textarea
                 rows={2}
@@ -326,6 +302,85 @@ export default function EmployeePage() {
                 </tbody>
               </table>
             )}
+          </div>
+        </div>
+      )}
+
+      {pendingDraft && (
+        <div className="modal-backdrop">
+          <div className="modal-card">
+            <h3 style={{ marginBottom: 4 }}>Confirm Leave Request</h3>
+            <p className="muted" style={{ marginBottom: 14 }}>
+              Review or edit the drafted details below before submitting to HR.
+            </p>
+            {error && <div className="alert error">{error}</div>}
+            <form onSubmit={handleConfirmDraft}>
+              <div className="form-row">
+                <label>Leave Type</label>
+                <select
+                  value={pendingDraft.leave_type}
+                  onChange={(e) =>
+                    setPendingDraft({ ...pendingDraft, leave_type: e.target.value })
+                  }
+                  required
+                >
+                  <option value="annual">Annual</option>
+                  <option value="sick">Sick</option>
+                  <option value="unpaid">Unpaid</option>
+                </select>
+              </div>
+              <div className="grid-2">
+                <div className="form-row">
+                  <label>Start Date</label>
+                  <input
+                    type="date"
+                    value={pendingDraft.start_date}
+                    onChange={(e) =>
+                      setPendingDraft({ ...pendingDraft, start_date: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="form-row">
+                  <label>End Date</label>
+                  <input
+                    type="date"
+                    value={pendingDraft.end_date}
+                    onChange={(e) =>
+                      setPendingDraft({ ...pendingDraft, end_date: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <label>Reason (optional)</label>
+                <textarea
+                  rows={3}
+                  value={pendingDraft.reason}
+                  onChange={(e) =>
+                    setPendingDraft({ ...pendingDraft, reason: e.target.value })
+                  }
+                  placeholder="Optional note for HR..."
+                />
+              </div>
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={confirming}
+                  onClick={() => {
+                    setPendingDraft(null);
+                    setError("");
+                  }}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="success" disabled={confirming}>
+                  {confirming ? "Submitting..." : "Confirm & Submit to HR"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

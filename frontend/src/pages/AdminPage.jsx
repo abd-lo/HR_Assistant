@@ -92,11 +92,6 @@ export default function AdminPage() {
     }
   }
 
-  const maxUserTokens = Math.max(
-    1,
-    ...usage.users.map((u) => u.total_tokens || 0)
-  );
-
   return (
     <div>
       <div className="tabs">
@@ -251,42 +246,55 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {usage.users.map((u) => (
-                    <tr key={u.user_id}>
-                      <td>
-                        <strong>{u.full_name}</strong>
-                        <div className="muted">{u.email}</div>
-                      </td>
-                      <td>
-                        <span className="pill">{u.role}</span>
-                      </td>
-                      <td>
-                        <span
-                          className={`pill ${u.is_active ? "approved" : "rejected"}`}
-                        >
-                          {u.is_active ? "active" : "removed"}
-                        </span>
-                      </td>
-                      <td>{u.call_count}</td>
-                      <td>{u.input_tokens.toLocaleString()}</td>
-                      <td>{u.output_tokens.toLocaleString()}</td>
-                      <td>
-                        <strong>{u.total_tokens.toLocaleString()}</strong>
-                      </td>
-                      <td>
-                        <div className="usage-bar-bg">
+                  {usage.users.map((u) => {
+                    const pct =
+                      usage.total_tokens > 0
+                        ? (u.total_tokens / usage.total_tokens) * 100
+                        : 0;
+                    return (
+                      <tr key={u.user_id}>
+                        <td>
+                          <strong>{u.full_name}</strong>
+                          <div className="muted">{u.email}</div>
+                        </td>
+                        <td>
+                          <span className="pill">{u.role}</span>
+                        </td>
+                        <td>
+                          <span
+                            className={`pill ${u.is_active ? "approved" : "rejected"}`}
+                          >
+                            {u.is_active ? "active" : "removed"}
+                          </span>
+                        </td>
+                        <td>{u.call_count}</td>
+                        <td>{u.input_tokens.toLocaleString()}</td>
+                        <td>{u.output_tokens.toLocaleString()}</td>
+                        <td>
+                          <strong>{u.total_tokens.toLocaleString()}</strong>
+                        </td>
+                        <td>
                           <div
-                            className="usage-bar-fill"
                             style={{
-                              width: `${Math.round(
-                                (u.total_tokens / maxUserTokens) * 100
-                              )}%`,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
                             }}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                          >
+                            <div className="usage-bar-bg">
+                              <div
+                                className="usage-bar-fill"
+                                style={{ width: `${Math.round(pct)}%` }}
+                              />
+                            </div>
+                            <span className="muted" style={{ whiteSpace: "nowrap" }}>
+                              {pct.toFixed(1)}%
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -321,8 +329,25 @@ export default function AdminPage() {
                       <span className="pill">{l.action}</span>
                     </td>
                     <td>
-                      {l.resource_type || "—"}
-                      {l.resource_id ? ` (${l.resource_id.slice(0, 8)}…)` : ""}
+                      {l.resource_id ? (
+                        <details>
+                          <summary style={{ cursor: "pointer" }}>
+                            {l.resource_type || "resource"} ({l.resource_id.slice(0, 8)}…)
+                          </summary>
+                          <div
+                            style={{
+                              fontSize: 12,
+                              fontFamily: "monospace",
+                              marginTop: 4,
+                              wordBreak: "break-all",
+                            }}
+                          >
+                            {l.resource_id}
+                          </div>
+                        </details>
+                      ) : (
+                        l.resource_type || "—"
+                      )}
                     </td>
                     <td style={{ fontSize: 12, fontFamily: "monospace" }}>
                       {l.details ? JSON.stringify(l.details) : "—"}
