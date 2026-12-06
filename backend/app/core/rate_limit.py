@@ -2,7 +2,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from redis.asyncio import Redis
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,29 @@ from app.models.audit import AuditLog
 from app.models.user import User
 
 DAILY_BUDGET_TTL_SECONDS = 86400
+LOGIN_RATE_LIMIT_PER_MINUTE = 10
+
+
+async def check_login_rate_limit(
+    request: Request,
+    r: Redis = Depends(get_redis),
+) -> None:
+    window = settings.CHAT_RATE_LIMIT_WINDOW_SECONDS
+    client_ip = request.client.host if request.client else "unknown"
+    bucket = int(time.time() // window)
+    key = f"rl:login:{client_ip}:{bucket}"
+
+    async with r.pipeline(transaction=True) as pipe:
+        pipe.incr(key)
+        pipe.expire(key, window)
+        count, _ = await pipe.execute()
+
+    if count > LOGIN_RATE_LIMIT_PER_MINUTE:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts. Please wait a minute and try again.",
+            headers={"Retry-After": str(window)},
+        )
 
 
 def _daily_budget_key(user_id: uuid.UUID | str) -> str:

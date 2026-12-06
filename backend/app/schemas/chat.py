@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.chat import MessageRole
 from app.models.leave import LeaveType
@@ -38,7 +38,7 @@ class ChatMessageOut(BaseModel):
 
 
 class ChatSendRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=4000)
     session_id: uuid.UUID | None = None
 
 

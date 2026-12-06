@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.rate_limit import check_login_rate_limit
 from app.core.security import create_access_token, get_current_user
 from app.db.database import get_db
 from app.models.user import User
@@ -10,7 +11,11 @@ from app.services.auth_service import authenticate_user
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(check_login_rate_limit)],
+)
 def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     user = authenticate_user(db, body.email, body.password)
     if not user:
